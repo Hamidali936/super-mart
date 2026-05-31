@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Super Mart - POS System</title>
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════
+     SIDEBAR
+════════════════════════════════════════════ -->
+<nav class="sidebar">
+  <div class="brand">
+    <div class="brand-icon">🛒</div>
+    <div class="brand-name">My Super Mart <span>Point of Sale</span></div>
+  </div>
+
+  <div class="user-info">
+    <div class="avatar">S</div>
+    <div>
+      <div class="user-name">Hamid ali</div>
+      <div class="user-role">General Manager</div>
+    </div>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-label">Main</div>
+    <div class="nav-item active"        onclick="setActive(this)"><span class="icon">🏠</span> Home</div>
+    <div class="nav-item"               onclick="setActive(this)"><span class="icon">🏢</span> Add Company</div>
+    <div class="nav-item"               onclick="openAddItemModal()"><span class="icon">📦</span> Add Item</div>
+    <div class="nav-item"               onclick="setActive(this)"><span class="icon">🖥️</span> Update Item</div>
+    <div class="nav-item"               onclick="setActive(this)"><span class="icon">💳</span> Sale Item</div>
+    <div class="nav-item"               onclick="setActive(this)"><span class="icon">➕</span> Add More</div>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-label">Reports</div>
+    <div class="nav-item" onclick="setActive(this)"><span class="icon">📊</span> Sale Report</div>
+    <div class="nav-item" onclick="setActive(this)"><span class="icon">🏭</span> Company Wise</div>
+    <div class="nav-item" onclick="setActive(this)"><span class="icon">⏳</span> Short Expiry</div>
+    <div class="nav-item" onclick="setActive(this)"><span class="icon">📉</span> Ending Items</div>
+    <div class="nav-item" onclick="setActive(this)"><span class="icon">🗄️</span> Stock in Mart</div>
+    <div class="nav-item" onclick="setActive(this)"><span class="icon">🧾</span> Back Invoice</div>
+    <div class="nav-item" onclick="setActive(this)"><span class="icon">📋</span> Over All Stock</div>
+  </div>
+</nav>
+
+<!-- ═══════════════════════════════════════════
+     MAIN AREA
+════════════════════════════════════════════ -->
+<div class="main">
+
+  <!-- TOP BAR -->
+  <div class="topbar">
+    <div class="page-title">💰 Sale — New Invoice</div>
+    <div class="topbar-right">
+      <span class="time-display" id="clock">--:--:--</span>
+      <span class="badge badge-green">● LIVE</span>
+      <button class="btn btn-outline btn-sm" onclick="openAddItemModal()">＋ Add Item</button>
+    </div>
+  </div>
+
+  <!-- CONTENT -->
+  <div class="content">
+
+    <!-- LEFT: SALE PANEL -->
+    <div class="sale-panel">
+
+      <!-- Add Item Card -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">🔍 Add Item to Cart</div>
+          <span class="chip chip-blue">Scan or Search</span>
+        </div>
+        <div class="card-body">
+          <div class="form-row">
+            <div class="form-group" style="flex:2">
+              <label>Product Name / Barcode</label>
+              <input type="text" class="form-control" id="searchInput"
+                placeholder="e.g. Juices, MM0509-9015..."
+                oninput="filterSuggestions()" onkeydown="handleKey(event)">
+            </div>
+            <div class="form-group" style="flex:0 0 100px">
+              <label>Quantity</label>
+              <input type="number" class="form-control" id="qtyInput" value="1" min="1">
+            </div>
+            <div>
+              <button class="btn btn-primary" onclick="addToCart()">＋ Add</button>
+            </div>
+          </div>
+          <!-- Suggestions dropdown -->
+          <div id="suggestions" style="margin-top:8px; display:none; background:var(--bg); border:1px solid var(--border); border-radius:8px; overflow:hidden; max-height:150px; overflow-y:auto;"></div>
+        </div>
+      </div>
+
+      <!-- Cart Table -->
+      <div class="card cart-wrapper">
+        <div class="card-header">
+          <div class="card-title">
+            🛒 Cart
+            <span id="cart-count" class="chip chip-blue" style="margin-left:6px">0 items</span>
+          </div>
+          <button class="btn btn-danger btn-sm" onclick="clearCart()">🗑 Clear All</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Product Name</th>
+                <th>Price (PKR)</th>
+                <th>Qty</th>
+                <th>Total (PKR)</th>
+                <th>Remove</th>
+              </tr>
+            </thead>
+            <tbody id="cartBody">
+              <tr>
+                <td colspan="6">
+                  <div class="empty-cart">
+                    <div class="icon">🛒</div>
+                    Cart is empty — add items above
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div><!-- /sale-panel -->
+
+    <!-- RIGHT: SUMMARY PANEL -->
+    <div class="summary-panel">
+      <div class="summary-title">📝 Invoice Summary</div>
+
+      <div class="receipt-info">
+        Invoice #: <strong id="inv-num">INV-0001</strong><br>
+        Date: <strong id="inv-date">—</strong><br>
+        Cashier: <strong>Hamid ali</strong>
+      </div>
+
+      <div class="divider"></div>
+
+      <div>
+        <div class="summary-row"><span class="label">Subtotal</span>  <span class="val" id="subtotal">PKR 0.00</span></div>
+        <div class="summary-row"><span class="label">Discount</span>  <span class="val" style="color:var(--warn)" id="discount">- PKR 0.00</span></div>
+        <div class="summary-row"><span class="label">Tax (0%)</span>  <span class="val" id="tax">PKR 0.00</span></div>
+        <div class="summary-row total-row"><span class="label">Total</span><span class="val" id="grandtotal">PKR 0.00</span></div>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- Payment Method -->
+      <div class="payment-section">
+        <div class="payment-label">Payment Method</div>
+        <div class="payment-methods">
+          <div class="pay-method active" onclick="selectPayment(this)"><span class="pm-icon">💵</span>Cash</div>
+          <div class="pay-method"        onclick="selectPayment(this)"><span class="pm-icon">💳</span>Card</div>
+          <div class="pay-method"        onclick="selectPayment(this)"><span class="pm-icon">📱</span>JazzCash</div>
+          <div class="pay-method"        onclick="selectPayment(this)"><span class="pm-icon">🏦</span>EasyPaisa</div>
+        </div>
+      </div>
+
+      <!-- Cash Received -->
+      <div class="payment-section">
+        <div class="payment-label">Cash Received (PKR)</div>
+        <input type="number" class="form-control" id="cashReceived" placeholder="0.00" oninput="calcChange()">
+        <div class="summary-row" style="margin-top:8px">
+          <span class="label">Change</span>
+          <span class="val chip chip-green" id="changeAmt">PKR 0.00</span>
+        </div>
+      </div>
+
+      <button class="btn-checkout" onclick="checkout()">✅ Complete Sale</button>
+
+      <div class="btn-print-row">
+        <button class="btn btn-outline" style="flex:1" onclick="printReceipt()">🖨️ Print Receipt</button>
+        <button class="btn btn-outline" style="flex:1" onclick="printA4()">📄 Print A4</button>
+      </div>
+    </div><!-- /summary-panel -->
+
+  </div><!-- /content -->
+</div><!-- /main -->
+
+<!-- ═══════════════════════════════════════════
+     MODAL — Add New Product
+════════════════════════════════════════════ -->
+<div class="modal-overlay" id="addItemModal">
+  <div class="modal">
+    <div class="modal-title">📦 Add New Product</div>
+
+    <div class="form-group" style="margin-bottom:12px">
+      <label>Product Name *</label>
+      <input type="text" class="form-control" id="newName" placeholder="e.g. Lays Classic 50g">
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>Barcode / SKU</label>
+        <input type="text" class="form-control" id="newBarcode" placeholder="MM0509-001">
+      </div>
+      <div class="form-group">
+        <label>Price (PKR) *</label>
+        <input type="number" class="form-control" id="newPrice" placeholder="0.00">
+      </div>
+    </div>
+
+    <div class="form-row" style="margin-top:12px">
+      <div class="form-group">
+        <label>Category</label>
+        <select class="form-control" id="newCategory">
+          <option>Snacks</option>
+          <option>Beverages</option>
+          <option>Dairy</option>
+          <option>Bakery</option>
+          <option>Household</option>
+          <option>Personal Care</option>
+          <option>Other</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Stock Qty</label>
+        <input type="number" class="form-control" id="newStock" placeholder="0">
+      </div>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-success" onclick="saveProduct()">💾 Save Product</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     MODAL — Checkout Complete
+════════════════════════════════════════════ -->
+<div class="modal-overlay" id="checkoutModal">
+  <div class="modal">
+    <div class="modal-title">🎉 Sale Complete!</div>
+    <div class="receipt-info" id="receiptDetails"></div>
+    <div class="modal-actions">
+      <button class="btn btn-outline"  onclick="closeCheckout()">Close</button>
+      <button class="btn btn-primary"  onclick="newSale()">🛒 New Sale</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- ═══════════════════════════════════════════
+     JAVASCRIPT
+════════════════════════════════════════════ -->
+<script>
+// ─── PRODUCT DATA ────────────────────────────────────────────────────────────
+let products = [
+  { id: 1, name: "Lays Classic 50g",    barcode: "MM001", price: 60,  category: "Snacks",        stock: 50  },
+  { id: 2, name: "Pepsi 500ml",          barcode: "MM002", price: 80,  category: "Beverages",     stock: 100 },
+  { id: 3, name: "Milk Pack 1L",         barcode: "MM003", price: 180, category: "Dairy",         stock: 30  },
+  { id: 4, name: "Bread Loaf",           barcode: "MM004", price: 150, category: "Bakery",        stock: 20  },
+  { id: 5, name: "Nestle Water 1.5L",    barcode: "MM005", price: 65,  category: "Beverages",     stock: 80  },
+  { id: 6, name: "Surf Excel 500g",      barcode: "MM006", price: 320, category: "Household",     stock: 40  },
+  { id: 7, name: "Colgate Toothpaste",   barcode: "MM007", price: 190, category: "Personal Care", stock: 25  },
+  { id: 8, name: "Kurkure Masala",       barcode: "MM008", price: 30,  category: "Snacks",        stock: 60  },
+];
+
+let cart            = [];
+let invCounter      = 1;
+let selectedPayment = "Cash";
+let selectedProduct = null;
+
+// ─── CLOCK ────────────────────────────────────────────────────────────────────
+function updateClock() {
+  const now = new Date();
+  document.getElementById("clock").textContent    = now.toLocaleTimeString("en-PK");
+  document.getElementById("inv-date").textContent = now.toLocaleDateString("en-PK");
+}
+setInterval(updateClock, 1000);
+updateClock();
+updateInvNum();
+
+function updateInvNum() {
+  document.getElementById("inv-num").textContent = "INV-" + String(invCounter).padStart(4, "0");
+}
+
+// ─── SIDEBAR NAV ──────────────────────────────────────────────────────────────
+function setActive(el) {
+  document.querySelectorAll(".nav-item").forEach(i => i.classList.remove("active"));
+  el.classList.add("active");
+}
+
+// ─── SEARCH SUGGESTIONS ──────────────────────────────────────────────────────
+function filterSuggestions() {
+  const q   = document.getElementById("searchInput").value.trim().toLowerCase();
+  const box = document.getElementById("suggestions");
+  if (!q) { box.style.display = "none"; return; }
+
+  const matches = products.filter(p =>
+    p.name.toLowerCase().includes(q) || p.barcode.toLowerCase().includes(q)
+  );
+  if (!matches.length) { box.style.display = "none"; return; }
+
+  box.style.display = "block";
+  box.innerHTML = matches.map(p => `
+    <div onclick="selectProduct(${p.id})"
+      style="padding:10px 14px; cursor:pointer; font-size:13px; display:flex;
+             justify-content:space-between; border-bottom:1px solid var(--border); transition:background 0.1s;"
+      onmouseover="this.style.background='rgba(59,130,246,0.08)'"
+      onmouseout="this.style.background=''">
+      <span>${p.name} <small style="color:var(--muted)">${p.barcode}</small></span>
+      <span style="color:var(--accent2); font-family:'JetBrains Mono',monospace">PKR ${p.price}</span>
+    </div>
+  `).join("");
+}
+
+function selectProduct(id) {
+  selectedProduct = products.find(p => p.id === id);
+  document.getElementById("searchInput").value    = selectedProduct.name;
+  document.getElementById("suggestions").style.display = "none";
+}
+
+function handleKey(e) {
+  if (e.key === "Enter") addToCart();
+}
+
+// ─── CART ─────────────────────────────────────────────────────────────────────
+function addToCart() {
+  const input = document.getElementById("searchInput").value.trim();
+  const qty   = parseInt(document.getElementById("qtyInput").value) || 1;
+
+  let product = selectedProduct;
+  if (!product) {
+    product = products.find(p =>
+      p.name.toLowerCase().includes(input.toLowerCase()) ||
+      p.barcode.toLowerCase() === input.toLowerCase()
+    );
+  }
+  if (!product) { toast("Product not found!", "error"); return; }
+
+  const existing = cart.find(i => i.id === product.id);
+  if (existing) {
+    existing.qty += qty;
+  } else {
+    cart.push({ ...product, qty });
+  }
+
+  document.getElementById("searchInput").value    = "";
+  document.getElementById("qtyInput").value       = 1;
+  document.getElementById("suggestions").style.display = "none";
+  selectedProduct = null;
+  renderCart();
+  toast(`${product.name} added ✓`, "success");
+}
+
+function removeFromCart(id) {
+  cart = cart.filter(i => i.id !== id);
+  renderCart();
+}
+
+function changeQty(id, delta) {
+  const item = cart.find(i => i.id === id);
+  if (!item) return;
+  item.qty += delta;
+  if (item.qty <= 0) removeFromCart(id);
+  else renderCart();
+}
+
+function clearCart() {
+  if (!cart.length) return;
+  cart = [];
+  renderCart();
+  toast("Cart cleared", "error");
+}
+
+function renderCart() {
+  const tbody = document.getElementById("cartBody");
+
+  if (!cart.length) {
+    tbody.innerHTML = `<tr><td colspan="6"><div class="empty-cart"><div class="icon">🛒</div>Cart is empty — add items above</div></td></tr>`;
+    updateSummary(0);
+    document.getElementById("cart-count").textContent = "0 items";
+    return;
+  }
+
+  let total = 0;
+  tbody.innerHTML = cart.map((item, i) => {
+    const lineTotal = item.price * item.qty;
+    total += lineTotal;
+    return `
+      <tr>
+        <td style="color:var(--muted)">${i + 1}</td>
+        <td>
+          <div class="product-name">${item.name}</div>
+          <small style="color:var(--muted)">${item.barcode}</small>
+        </td>
+        <td class="price-cell">${item.price.toFixed(2)}</td>
+        <td>
+          <div class="qty-control">
+            <button class="qty-btn" onclick="changeQty(${item.id}, -1)">−</button>
+            <span class="qty-num">${item.qty}</span>
+            <button class="qty-btn" onclick="changeQty(${item.id}, 1)">+</button>
+          </div>
+        </td>
+        <td class="price-cell" style="font-weight:600">${lineTotal.toFixed(2)}</td>
+        <td><button class="btn btn-danger btn-sm" onclick="removeFromCart(${item.id})">✕</button></td>
+      </tr>`;
+  }).join("");
+
+  document.getElementById("cart-count").textContent = `${cart.length} item${cart.length > 1 ? "s" : ""}`;
+  updateSummary(total);
+}
+
+function updateSummary(subtotal) {
+  document.getElementById("subtotal").textContent  = `PKR ${subtotal.toFixed(2)}`;
+  document.getElementById("discount").textContent  = `- PKR 0.00`;
+  document.getElementById("tax").textContent       = `PKR 0.00`;
+  document.getElementById("grandtotal").textContent = `PKR ${subtotal.toFixed(2)}`;
+  calcChange();
+}
+
+function calcChange() {
+  const total    = cart.reduce((s, i) => s + i.price * i.qty, 0);
+  const received = parseFloat(document.getElementById("cashReceived").value) || 0;
+  const change   = received - total;
+  const el       = document.getElementById("changeAmt");
+  el.textContent  = `PKR ${Math.max(0, change).toFixed(2)}`;
+  el.style.color  = change < 0 ? "var(--danger)" : "var(--accent2)";
+}
+
+// ─── PAYMENT ──────────────────────────────────────────────────────────────────
+function selectPayment(el) {
+  document.querySelectorAll(".pay-method").forEach(e => e.classList.remove("active"));
+  el.classList.add("active");
+  selectedPayment = el.querySelector("span:last-child").textContent;
+}
+
+// ─── CHECKOUT ─────────────────────────────────────────────────────────────────
+function checkout() {
+  if (!cart.length) { toast("Cart is empty!", "error"); return; }
+  const total  = cart.reduce((s, i) => s + i.price * i.qty, 0);
+  const invNum = document.getElementById("inv-num").textContent;
+  const date   = document.getElementById("inv-date").textContent;
+  const items  = cart.map(i => `${i.name} x${i.qty} = PKR ${(i.price * i.qty).toFixed(2)}`).join("<br>");
+
+  document.getElementById("receiptDetails").innerHTML = `
+    <strong>Invoice:</strong> ${invNum}<br>
+    <strong>Date:</strong> ${date}<br>
+    <strong>Items:</strong><br>${items}<br><br>
+    <strong>Total: PKR ${total.toFixed(2)}</strong><br>
+    <strong>Payment:</strong> ${selectedPayment}
+  `;
+  document.getElementById("checkoutModal").classList.add("show");
+}
+
+function closeCheckout() {
+  document.getElementById("checkoutModal").classList.remove("show");
+}
+
+function newSale() {
+  cart = [];
+  invCounter++;
+  updateInvNum();
+  renderCart();
+  document.getElementById("cashReceived").value = "";
+  closeCheckout();
+  toast("New sale started! 🛒", "success");
+}
+
+function printReceipt() {
+  if (!cart.length) { toast("Cart is empty!", "error"); return; }
+  toast("Printing receipt... 🖨️", "success");
+}
+
+function printA4() {
+  if (!cart.length) { toast("Cart is empty!", "error"); return; }
+  toast("Printing A4 invoice... 📄", "success");
+}
+
+// ─── PRODUCT MODAL ────────────────────────────────────────────────────────────
+function openAddItemModal() {
+  document.getElementById("addItemModal").classList.add("show");
+}
+
+function closeModal() {
+  document.getElementById("addItemModal").classList.remove("show");
+}
+
+function saveProduct() {
+  const name     = document.getElementById("newName").value.trim();
+  const barcode  = document.getElementById("newBarcode").value.trim();
+  const price    = parseFloat(document.getElementById("newPrice").value);
+  const category = document.getElementById("newCategory").value;
+  const stock    = parseInt(document.getElementById("newStock").value) || 0;
+
+  if (!name || !price) { toast("Name and Price are required!", "error"); return; }
+
+  const id = products.length + 1;
+  products.push({ id, name, barcode: barcode || `MM${String(id).padStart(3, "0")}`, price, category, stock });
+
+  closeModal();
+  toast(`"${name}" added to inventory ✓`, "success");
+
+  document.getElementById("newName").value    = "";
+  document.getElementById("newBarcode").value = "";
+  document.getElementById("newPrice").value   = "";
+  document.getElementById("newStock").value   = "";
+}
+
+// ─── TOAST ────────────────────────────────────────────────────────────────────
+function toast(msg, type = "success") {
+  const el = document.createElement("div");
+  el.className = `toast ${type}`;
+  el.innerHTML = `<span>${type === "success" ? "✅" : "❌"}</span>${msg}`;
+  document.getElementById("toastContainer").appendChild(el);
+  setTimeout(() => el.remove(), 3000);
+}
+
+// Close any modal when clicking outside it
+document.querySelectorAll(".modal-overlay").forEach(overlay => {
+  overlay.addEventListener("click", e => {
+    if (e.target === overlay) overlay.classList.remove("show");
+  });
+});
+</script>
+
+</body>
+</html>
